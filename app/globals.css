@@ -1,0 +1,50 @@
+/* Ported from prototype/index.html: the two <style> blocks, in their original order, values unchanged.
+   The one edit: the font family "Jost" is now var(--font-jost), the family next/font registers. */
+
+:root{color-scheme:light;--ink:#15110e;--bar:max(5vh,min(12vh,calc((100vh - 100vw / 2.39) / 2)))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dcd1bd;color:var(--ink);font:300 18px/1.55 var(--font-jost),system-ui,sans-serif;overflow-x:clip}
+#gl{position:fixed;inset:0;width:100%;height:100%}
+#reel{height:2200vh}
+h1,h2,p{margin:0}
+.caps{font-weight:400;font-size:13px;letter-spacing:.3em;text-transform:uppercase}
+:focus-visible{outline:2px solid #1d3a6e;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.bar{position:fixed;left:0;right:0;height:var(--bar);background:#0b0908;color:#cfc4b0;display:flex;align-items:center;justify-content:space-between;padding:0 max(4vw,16px);z-index:3}
+.bar.t{top:0}.bar.b{bottom:0}
+#ruler{position:relative;flex:1;height:14px;margin:0 22px;background:repeating-linear-gradient(90deg,#6b6052 0 1px,transparent 1px 2.5%) bottom/100% 5px no-repeat,repeating-linear-gradient(90deg,#cfc4b0 0 1px,transparent 1px 25%) bottom/100% 11px no-repeat}
+#play,#snd{display:inline-flex;align-items:center;gap:10px;min-height:44px;min-width:104px;padding:0 16px;margin-right:18px;background:transparent;color:#efe6d4;border:1px solid #6b6052;border-radius:999px;font-family:inherit;cursor:pointer}
+#snd{min-width:128px;justify-content:center}
+#play:hover,#snd:hover{border-color:#efe6d4}
+#snd[aria-pressed=true]{border-color:#e8843c}
+#play:focus-visible,#snd:focus-visible{outline:2px solid #e8843c;outline-offset:3px}
+.nb{align-self:flex-start;min-height:44px;padding:0 18px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;font-family:inherit;cursor:pointer}
+.bar .nb{border-color:#6b6052;color:#efe6d4;align-self:center}
+#notes .ntabs button{padding:0 6px}.nb:hover{background:rgba(127,110,90,.18)}
+#notes{position:fixed;top:var(--bar);bottom:var(--bar);right:0;width:min(540px,100vw);z-index:4;background:#e6dcc8;border-left:1px solid var(--ink);overflow-y:auto;overscroll-behavior:contain;padding:0 28px 28px;font-weight:400;font-size:17px;line-height:1.55}
+#notes[hidden]{display:none}
+.nhead{position:sticky;top:0;background:#e6dcc8;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 12px;border-bottom:1px solid var(--ink);margin-bottom:20px}
+.ntabs{display:flex;flex-wrap:wrap;gap:4px}
+#notes button{min-height:44px;min-width:44px;padding:0 12px;background:transparent;color:var(--ink);border:1px solid transparent;border-radius:999px;font-family:inherit;cursor:pointer}
+#notes button:hover,#notes #nclose,#notes #ngo{border-color:var(--ink)}
+#notes button[aria-pressed=true]{background:var(--ink);color:#e6dcc8}
+#notes h3{font-weight:300;font-size:34px;line-height:1.05;margin:0 0 8px}
+#notes .lead{font-size:19px;margin-bottom:8px}
+#notes h4{margin:24px 0 6px;color:#7a3b12}
+#notes #ngo{margin-top:28px;padding:0 20px}
+#head{position:absolute;top:-4px;bottom:-4px;width:2px;background:#e8843c;left:0}
+.card{position:fixed;left:max(6vw,16px);bottom:calc(var(--bar) + 5vh);width:min(440px,88vw);opacity:0;transition:opacity .5s;z-index:2;display:flex;flex-direction:column;gap:12px}
+.card h2{font-weight:300;font-size:clamp(34px,4.6vw,54px);line-height:1.02;letter-spacing:.02em}
+.card .num{font-weight:300;font-size:64px;line-height:.9}
+.data{font-weight:400;font-size:14px;letter-spacing:.14em;font-variant-numeric:tabular-nums;border-top:1px solid var(--ink);padding-top:9px;display:grid;grid-template-columns:auto 1fr;gap:2px 18px}
+.data span:nth-child(odd){opacity:.62}
+#title{left:0;right:0;width:auto;bottom:auto;top:50%;transform:translateY(-56%);align-items:center;text-align:center;gap:20px}
+#title h1{font-weight:300;font-size:clamp(34px,7.4vw,104px);letter-spacing:.24em;line-height:1.05;text-indent:.24em}
+#end{left:0;right:0;width:auto;align-items:center;text-align:center}
+#scrim{position:fixed;inset:0;z-index:1;opacity:0;transition:opacity .6s;pointer-events:none;background:linear-gradient(90deg,rgba(224,215,197,.93) 0,rgba(224,215,197,.86) 27%,rgba(224,215,197,0) 54%)}
+@media(max-aspect-ratio:115/100){#scrim{background:linear-gradient(0deg,rgba(224,215,197,.95) 0,rgba(224,215,197,.88) 38%,rgba(224,215,197,0) 62%)}}
+.tag{position:fixed;left:0;top:0;z-index:2;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap;padding:0 0 26px 0;border-left:1px solid var(--ink);transform-origin:0 100%}
+.tag::before{content:'';position:absolute;left:1px;top:-3px;right:-10px;height:1.9em;background:rgba(224,215,197,.88);z-index:-1}
+.tag{text-indent:10px}
+@media(max-width:640px){body{font-size:16px}.card .num{font-size:44px}.data{font-size:13px}}

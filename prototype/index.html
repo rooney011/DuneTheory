@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain of events film</title>
+<meta name="claude:search" content="A cinematic, scroll-driven 3D prototype of an explainer about cause and effect, told through Dune. Scrolling moves time forward and scrolling back reverses it. Hairline threads of time hang in pale desert haze: one thread splits into two that trace the Lorenz attractor for the butterfly effect, then hundreds of futures fan out and pass through a slit in a towering black monolith for the canon event. Letterboxed like a film, with precise readouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#15110e;--bar:max(5vh,min(12vh,calc((100vh - 100vw / 2.39) / 2)))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dcd1bd;color:var(--ink);font:300 18px/1.55 Jost,system-ui,sans-serif;overflow-x:clip}
+#gl{position:fixed;inset:0;width:100%;height:100%}
+#reel{height:2200vh}
+h1,h2,p{margin:0}
+.caps{font-weight:400;font-size:13px;letter-spacing:.3em;text-transform:uppercase}
+:focus-visible{outline:2px solid #1d3a6e;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="Threads of time hanging in desert haze. One thread splits into two that trace a butterfly-shaped curve. Later, hundreds of threads fan out and all pass through a slit in a towering black monolith."></canvas>
+<div id="reel"></div>
+
+<style>
+.bar{position:fixed;left:0;right:0;height:var(--bar);background:#0b0908;color:#cfc4b0;display:flex;align-items:center;justify-content:space-between;padding:0 max(4vw,16px);z-index:3}
+.bar.t{top:0}.bar.b{bottom:0}
+#ruler{position:relative;flex:1;height:14px;margin:0 22px;background:repeating-linear-gradient(90deg,#6b6052 0 1px,transparent 1px 2.5%) bottom/100% 5px no-repeat,repeating-linear-gradient(90deg,#cfc4b0 0 1px,transparent 1px 25%) bottom/100% 11px no-repeat}
+#play,#snd{display:inline-flex;align-items:center;gap:10px;min-height:44px;min-width:104px;padding:0 16px;margin-right:18px;background:transparent;color:#efe6d4;border:1px solid #6b6052;border-radius:999px;font-family:inherit;cursor:pointer}
+#snd{min-width:128px;justify-content:center}
+#play:hover,#snd:hover{border-color:#efe6d4}
+#snd[aria-pressed=true]{border-color:#e8843c}
+#play:focus-visible,#snd:focus-visible{outline:2px solid #e8843c;outline-offset:3px}
+.nb{align-self:flex-start;min-height:44px;padding:0 18px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;font-family:inherit;cursor:pointer}
+.bar .nb{border-color:#6b6052;color:#efe6d4;align-self:center}
+#notes .ntabs button{padding:0 6px}.nb:hover{background:rgba(127,110,90,.18)}
+#notes{position:fixed;top:var(--bar);bottom:var(--bar);right:0;width:min(540px,100vw);z-index:4;background:#e6dcc8;border-left:1px solid var(--ink);overflow-y:auto;overscroll-behavior:contain;padding:0 28px 28px;font-weight:400;font-size:17px;line-height:1.55}
+#notes[hidden]{display:none}
+.nhead{position:sticky;top:0;background:#e6dcc8;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 12px;border-bottom:1px solid var(--ink);margin-bottom:20px}
+.ntabs{display:flex;flex-wrap:wrap;gap:4px}
+#notes button{min-height:44px;min-width:44px;padding:0 12px;background:transparent;color:var(--ink);border:1px solid transparent;border-radius:999px;font-family:inherit;cursor:pointer}
+#notes button:hover,#notes #nclose,#notes #ngo{border-color:var(--ink)}
+#notes button[aria-pressed=true]{background:var(--ink);color:#e6dcc8}
+#notes h3{font-weight:300;font-size:34px;line-height:1.05;margin:0 0 8px}
+#notes .lead{font-size:19px;margin-bottom:8px}
+#notes h4{margin:24px 0 6px;color:#7a3b12}
+#notes #ngo{margin-top:28px;padding:0 20px}
+#head{position:absolute;top:-4px;bottom:-4px;width:2px;background:#e8843c;left:0}
+.card{position:fixed;left:max(6vw,16px);bottom:calc(var(--bar) + 5vh);width:min(440px,88vw);opacity:0;transition:opacity .5s;z-index:2;display:flex;flex-direction:column;gap:12px}
+.card h2{font-weight:300;font-size:clamp(34px,4.6vw,54px);line-height:1.02;letter-spacing:.02em}
+.card .num{font-weight:300;font-size:64px;line-height:.9}
+.data{font-weight:400;font-size:14px;letter-spacing:.14em;font-variant-numeric:tabular-nums;border-top:1px solid var(--ink);padding-top:9px;display:grid;grid-template-columns:auto 1fr;gap:2px 18px}
+.data span:nth-child(odd){opacity:.62}
+#title{left:0;right:0;width:auto;bottom:auto;top:50%;transform:translateY(-56%);align-items:center;text-align:center;gap:20px}
+#title h1{font-weight:300;font-size:clamp(34px,7.4vw,104px);letter-spacing:.24em;line-height:1.05;text-indent:.24em}
+#end{left:0;right:0;width:auto;align-items:center;text-align:center}
+#scrim{position:fixed;inset:0;z-index:1;opacity:0;transition:opacity .6s;pointer-events:none;background:linear-gradient(90deg,rgba(224,215,197,.93) 0,rgba(224,215,197,.86) 27%,rgba(224,215,197,0) 54%)}
+@media(max-aspect-ratio:115/100){#scrim{background:linear-gradient(0deg,rgba(224,215,197,.95) 0,rgba(224,215,197,.88) 38%,rgba(224,215,197,0) 62%)}}
+.tag{position:fixed;left:0;top:0;z-index:2;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap;padding:0 0 26px 0;border-left:1px solid var(--ink);transform-origin:0 100%}
+.tag::before{content:'';position:absolute;left:1px;top:-3px;right:-10px;height:1.9em;background:rgba(224,215,197,.88);z-index:-1}
+.tag{text-indent:10px}
+@media(max-width:640px){body{font-size:16px}.card .num{font-size:44px}.data{font-size:13px}}
+</style>
+<div class="bar t"><span class="caps">Chain of events</span><span class="caps" id="actname" style="margin-left:auto;margin-right:20px">Prologue</span><button type="button" class="caps nb" id="nopen">Notes</button></div>
+<div class="bar b"><button id="play" type="button" class="caps" aria-pressed="false"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path id="pico" d="M1 1L11 7L1 13Z" fill="currentColor"/></svg><span id="plab">Play</span></button><button id="snd" type="button" class="caps" aria-pressed="false"><span id="slab">Sound off</span></button><span class="caps" id="tc">00:00</span><div id="ruler" aria-hidden="true"><div id="head"></div></div><span class="caps">Scroll or play</span></div>
+
+<div id="scrim"></div>
+<div class="card" id="title">
+  <p class="caps">An atlas of cause, chance and fate · told through Dune</p>
+  <h1>Chain of events</h1>
+  <p>Scroll to move through time, and back to reverse it. Or press play and watch. Best with sound.</p>
+</div>
+
+<div class="card" id="c1">
+  <p class="num">I</p>
+  <h2>The butterfly effect</h2>
+  <p>Jessica was told to bear a daughter. She chose a son. Two futures begin one thousandth apart and obey the same law.</p>
+  <div class="data"><span>TIME</span><span id="d1t">0.00</span><span>SEPARATION</span><span id="d1g">0.001</span><span>LAW</span><span>LORENZ 1963 · σ 10 · ρ 28 · β 8/3</span></div>
+  <button type="button" class="caps nb" data-open="1">Read the notes</button>
+</div>
+
+<div class="card" id="c2">
+  <p class="num">II</p>
+  <h2>Causal chains</h2>
+  <p>The Emperor offers Arrakis. Duke Leto accepts. A doctor is broken, a shield is lowered, a great house falls. Each step only has to tip the next.</p>
+  <div class="data"><span>FALLEN</span><span id="d2n">0 OF 10</span><span>EACH ONE</span><span>1.5 × THE LAST</span><span>FIRST TO LAST</span><span>38 × TALLER</span></div>
+  <button type="button" class="caps nb" data-open="2">Read the notes</button>
+</div>
+
+<div class="card" id="c3">
+  <p class="num">III</p>
+  <h2>Branching</h2>
+  <p>Spice opens Paul's sight. Every choice splits the future in two, and every half splits again.</p>
+  <div class="data"><span>CHOICES</span><span id="d3c">0</span><span>FUTURES</span><span id="d3f">1</span></div>
+  <button type="button" class="caps nb" data-open="3">Read the notes</button>
+</div>
+
+<div class="card" id="c4">
+  <p class="num">IV</p>
+  <h2>Canon events</h2>
+  <p>Paul sees every future at once. He turns and turns to escape the holy war. Every thread passes through it.</p>
+  <div class="data"><span>FUTURES</span><span id="d4n">220</span><span>WIDTH OF POSSIBILITY</span><span id="d4w">0.00</span><span>THROUGH THE SLIT</span><span id="d4p">0 OF 220</span></div>
+  <button type="button" class="caps nb" data-open="4">Read the notes</button>
+</div>
+
+<div class="card" id="c5">
+  <p class="num">V</p>
+  <h2>Loops</h2>
+  <p>Long before Paul, the Bene Gesserit plant a legend on Arrakis: a saviour will come. Paul arrives and fulfils it. However far the thread travels, it comes back to where it began.</p>
+  <div class="data"><span>DISTANCE FROM ORIGIN</span><span id="d5d">0.00</span><span>RETURNS TO ORIGIN</span><span id="d5s">0 OF 3</span></div>
+  <button type="button" class="caps nb" data-open="5">Read the notes</button>
+</div>
+
+<div class="card" id="c6">
+  <p class="num">VI</p>
+  <h2>Path dependence</h2>
+  <p>Leto II searches the futures. Almost every one ends in extinction. He finds one that does not, and holds humanity to it for 3,500 years.</p>
+  <div class="data"><span>FUTURES SEARCHED</span><span>171</span><span>ENDED</span><span id="d6e">0</span><span>STILL ALIVE</span><span id="d6a">171</span></div>
+  <button type="button" class="caps nb" data-open="6">Read the notes</button>
+</div>
+
+<div class="card" id="c7">
+  <p class="num">VII</p>
+  <h2>Free will</h2>
+  <p>The Golden Path ends with Siona, the first human no oracle can see. Past her, sight frays into nothing. The future cannot be read. Keep scrolling: it can only be written.</p>
+  <div class="data"><span>VISIBLE FUTURES</span><span>0</span><span>WRITTEN BY YOU</span><span id="d7w">0.00</span></div>
+  <button type="button" class="caps nb" data-open="7">Read the notes</button>
+</div>
+
+<div class="card" id="end">
+  <p class="caps">End of reel</p>
+  <p>Scroll back to run it in reverse, or press play to watch again.</p>
+</div>
+
+<aside id="notes" hidden aria-label="Notes">
+  <div class="nhead"><div class="ntabs" role="group" aria-label="Choose an act"><button type="button" class="caps" data-tab="0" aria-label="About this film">·</button><button type="button" class="caps" data-tab="1" aria-label="I · The butterfly effect">I</button><button type="button" class="caps" data-tab="2" aria-label="II · Causal chains">II</button><button type="button" class="caps" data-tab="3" aria-label="III · Branching">III</button><button type="button" class="caps" data-tab="4" aria-label="IV · Canon events">IV</button><button type="button" class="caps" data-tab="5" aria-label="V · Loops">V</button><button type="button" class="caps" data-tab="6" aria-label="VI · Path dependence">VI</button><button type="button" class="caps" data-tab="7" aria-label="VII · Free will">VII</button></div><button type="button" class="caps" id="nclose">Close</button></div>
+<section data-n="0" hidden><h3>About this film</h3><p class="lead">Seven ideas about how one thing leads to another</p><h4 class="caps">How to use it</h4><p>Scroll or press play to move through time. Each act shows one idea through a moment from Dune. Open these notes in any act for the science behind it, where it shows up in the real world, and how other stories use it.</p><h4 class="caps">The seven acts</h4><p>I · The butterfly effect: tiny differences grow.<br>II · Causal chains: each event tips the next.<br>III · Branching: every choice multiplies the futures.<br>IV · Canon events: some things happen on almost every path.<br>V · Loops: effects that become their own causes.<br>VI · Path dependence: early steps close later doors.<br>VII · Free will: what, if anything, is left open.</p><h4 class="caps">One picture underneath</h4><p>Every idea here is one of four shapes: a chain, a branch, a convergence or a loop. The film draws all of them with the same threads.</p></section>
+<section data-n="1" hidden><h3>I · The butterfly effect</h3><p class="lead">Tiny differences at the start grow until two futures share nothing</p><h4 class="caps">In Dune</h4><p>The Bene Gesserit ordered Jessica to bear the Duke a daughter. Out of love she bore a son, Paul. That single private choice pulled a breeding plan generations long off course and brought its goal a generation early, outside anyone&#x27;s control.</p><h4 class="caps">The idea</h4><p>In a chaotic system the rules are fixed and nothing is random, yet a difference too small to measure grows exponentially. The system is deterministic but cannot be predicted far ahead. The formal name is sensitive dependence on initial conditions.</p><h4 class="caps">In the real world</h4><p>In 1961 the meteorologist Edward Lorenz re-ran a weather simulation, typing in 0.506 where the computer had held 0.506127. The new forecast soon bore no resemblance to the old one. This is why weather forecasts lose their skill after about two weeks. The curve in this act is drawn from his 1963 equations. A double pendulum shows the same thing on a desk: release it twice from almost the same position and the two swings quickly part ways.</p><h4 class="caps">Related ideas</h4><p>Counterfactuals: asking what would have happened if one thing had gone differently. Decision points, also called points of divergence: the moment where two histories split.</p></section>
+<section data-n="2" hidden><h3>II · Causal chains</h3><p class="lead">Each event only has to tip the next one</p><h4 class="caps">In Dune</h4><p>The Emperor, afraid of Duke Leto&#x27;s popularity, hands him Arrakis as a trap. Leto accepts. The Harkonnens break Doctor Yueh by holding his wife. Yueh lowers the house shields. House Atreides falls in a night.</p><h4 class="caps">The idea</h4><p>A causal chain is a line of events where each one brings about the next. It helps to separate the proximate cause, the last link before the outcome (Yueh at the shield controls), from the root cause, the first link that set the others moving (the Emperor&#x27;s fear). It also helps to separate necessary causes from sufficient ones: a match is necessary for a fire but not sufficient without oxygen.</p><h4 class="caps">In the real world</h4><p>A domino can knock over another about one and a half times its own size. The physicist Lorne Whitehead showed in 1983 that a row of thirteen, each larger than the last, turns a fingertip push into a crash with roughly two billion times the energy. The old proverb says the same: for want of a nail the shoe was lost, then the horse, the rider, the battle and the kingdom.</p><h4 class="caps">Related ideas</h4><p>The domino effect: one event triggers a row of similar ones. The ripple effect: one event spreads outward to touch many things. The snowball effect: something small grows as it goes. A chain reaction: each step is caused by the one before.</p></section>
+<section data-n="3" hidden><h3>III · Branching</h3><p class="lead">Every choice multiplies the futures</p><h4 class="caps">In Dune</h4><p>Spice gives Paul prescience. He does not see one future. He sees the whole spread of them, shifting each time anyone chooses. Guild Navigators use the same sight to pick the one safe course through folded space.</p><h4 class="caps">The idea</h4><p>If each choice has two outcomes, seven choices make 128 futures and thirty make more than a billion. A probability tree puts a likelihood on every branch. A Markov chain is the simplest model of moving through one: the next step depends only on where you are now, not on how you got there.</p><h4 class="caps">In the real world</h4><p>Chess shows how fast branches grow: after each player has made just three moves there are about 119 million possible games. In physics, Hugh Everett&#x27;s many-worlds interpretation (1957) proposes that every possible outcome of a quantum event really happens, each in its own branch of the universe.</p><h4 class="caps">In other stories</h4><p>Loki pictures time as one trunk with branches that are pruned. Spider-Verse and Everything Everywhere All at Once treat each branch as a full universe.</p></section>
+<section data-n="4" hidden><h3>IV · Canon events</h3><p class="lead">Some things happen on almost every path</p><h4 class="caps">In Dune</h4><p>Paul sees a holy war fought across the universe in his name, and sees it in nearly every future. He tries path after path to avoid it. He even sees that his own death would not stop it: the legend would carry on without him.</p><h4 class="caps">The idea</h4><p>An attractor is a state that a system is drawn back to from almost any starting point, like a marble settling at the bottom of a bowl. Equifinality is the same thought seen from the end: many different routes, one outcome. It is the opposite of the butterfly effect. There, small differences explode. Here, large differences are erased.</p><h4 class="caps">In the real world</h4><p>Convergent evolution: eyes evolved independently dozens of times, and wings at least four times. Simultaneous invention: Newton and Leibniz each built calculus, and Alexander Graham Bell and Elisha Gray filed telephone papers at the same patent office on the same day, 14 February 1876. When the conditions are ready, the event tends to arrive.</p><h4 class="caps">In other stories</h4><p>Across the Spider-Verse gave the idea its popular name: canon events are moments every Spider-Person must live through. Loki has the Sacred Timeline and the nexus events that threaten it. Doctor Who has fixed points in time. Steins;Gate is the most exact: world lines are bundled into attractor fields, and certain convergence points happen on every line in the bundle.</p></section>
+<section data-n="5" hidden><h3>V · Loops</h3><p class="lead">Effects that become their own causes</p><h4 class="caps">In Dune</h4><p>Centuries before Paul, the Bene Gesserit&#x27;s Missionaria Protectiva seeded Arrakis with a legend of an off-world saviour, as a tool for any Sister who might one day need shelter there. Paul and Jessica arrive, fit the legend, and use it. The prophecy comes true because it was told.</p><h4 class="caps">The idea</h4><p>In a feedback loop the result of a process feeds back into its own cause. A reinforcing loop amplifies itself. A balancing loop corrects itself, the way a thermostat does. A self-fulfilling prophecy, named by the sociologist Robert Merton in 1948, is a belief that causes the behaviour that makes it true.</p><h4 class="caps">In the real world</h4><p>Merton&#x27;s own example was a bank run: a false rumour that a bank is failing makes people withdraw their money, and the bank fails. Placebo effects, market bubbles and a teacher&#x27;s expectations of a pupil work the same way.</p><h4 class="caps">Time-loop paradoxes</h4><p>The grandfather paradox: change the past and you remove your reason to go back. The bootstrap paradox: an object or idea with no origin, passed around a loop forever. The predestination paradox: trying to prevent an event is what causes it. The Novikov self-consistency principle answers all three by saying the past cannot be changed, only fulfilled.</p><h4 class="caps">In other stories</h4><p>Dark is built entirely on closed loops. Tenet, Arrival and Interstellar each hinge on an effect that reaches back to become its own cause.</p></section>
+<section data-n="6" hidden><h3>VI · Path dependence</h3><p class="lead">Early steps close later doors</p><h4 class="caps">In Dune</h4><p>Paul&#x27;s son Leto II searches the futures and finds that nearly all of them end in humanity&#x27;s extinction. One narrow route does not: the Golden Path. To hold the species to it he gives up his own humanity and rules as a tyrant for 3,500 years.</p><h4 class="caps">The idea</h4><p>Path dependence means that where you can go next depends on the route you took to get here. Early choices, even small or accidental ones, lock in. After enough steps, switching to a better option costs more than staying with a worse one.</p><h4 class="caps">In the real world</h4><p>The QWERTY keyboard layout dates from the 1870s and is still under your fingers, because everyone learned on it. Standard railway gauge and the side of the road a country drives on are locked in the same way.</p><h4 class="caps">Related ideas</h4><p>A tipping point is the moment a system crosses a threshold and cannot easily go back. A black swan, Nassim Taleb&#x27;s term, is a rare event with huge consequences that people only call predictable afterwards.</p></section>
+<section data-n="7" hidden><h3>VII · Free will</h3><p class="lead">What, if anything, is left open</p><h4 class="caps">In Dune</h4><p>The Golden Path ends with Siona, bred across generations to be invisible to prescience. Her descendants cannot be seen or steered by any oracle. Leto&#x27;s whole purpose was to make a future that nobody, himself included, could foresee.</p><h4 class="caps">The idea</h4><p>Determinism says every event follows necessarily from what came before. In 1814 Pierre-Simon Laplace imagined an intellect that knew the position of every particle and every force, and could therefore compute the entire future. Quantum mechanics replies that some events are only ever probable. Compatibilism takes a third road: even in a determined world, you act freely when you act on your own reasons and not under compulsion.</p><h4 class="caps">In the real world</h4><p>Chains of events look far more inevitable afterwards than they were. Hindsight bias is the feeling that you knew it all along. The narrative fallacy is the habit of stringing separate facts into a tidy story of cause and effect. Both should make you suspicious of any neat chain, including the ones in this film.</p><h4 class="caps">The last thread</h4><p>In the film, the final line is only drawn as far as you scroll. It is the one thread nobody has already seen.</p></section>
+  <button type="button" class="caps" id="ngo">Watch this act</button>
+</aside>
+
+<div class="tag caps" data-at="s">One thread</div>
+<div class="tag caps" data-at="split">Two futures</div>
+<div class="tag caps" data-at="d0">Leto accepts Arrakis</div>
+<div class="tag caps" data-at="d5">Yueh lowers the shield</div>
+<div class="tag caps" data-at="d9">House Atreides</div>
+<div class="tag caps" data-at="paul">Paul · now</div>
+<div class="tag caps" data-at="war">The holy war</div>
+<div class="tag caps" data-at="plant">A legend is planted</div>
+<div class="tag caps" data-at="fulfil">The legend is fulfilled</div>
+<div class="tag caps" data-at="gold">The Golden Path</div>
+<div class="tag caps" data-at="siona">Siona</div>
+
+<script>
+{
+const cv = document.getElementById('gl'), gl = cv.getContext('webgl', { antialias: true, alpha: false });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = (id) => document.getElementById(id);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const cl = (x) => Math.min(1, Math.max(0, x));
+const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+const NF = 220, GROUND = -2.6, OX = 70, LEN = 12, JX = OX + LEN * .66, S0 = [.1, -.5, .1];
+const segs = [];
+const seg = (a, b, t0, t1, kind, col) => segs.push(a[0], a[1], a[2], b[0], b[1], b[2], t0, t1, kind, col);
+
+// I: two Lorenz trajectories, and the thread that leads to them
+const gaps = [], LSTEPS = 3600;
+{
+  const A = [1, 1, 20], B = [1.001, 1, 20], f = (s) => { const dt = .005, dx = 10 * (s[1] - s[0]), dy = s[0] * (28 - s[2]) - s[1], dz = s[0] * s[1] - 8 / 3 * s[2]; s[0] += dx * dt; s[1] += dy * dt; s[2] += dz * dt; };
+  const w = (s) => [s[0] / 10, (s[2] - 25) / 10, s[1] / 10];
+  let pa = w(A), pb = w(B);
+  for (let i = 0; i < LSTEPS; i++) { f(A); f(A); f(B); f(B); const na = w(A), nb = w(B); seg(pa, na, i / LSTEPS, (i + 1) / LSTEPS, 0, 0); seg(pb, nb, i / LSTEPS, (i + 1) / LSTEPS, 0, 1); pa = na; pb = nb; gaps.push(Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2])); }
+  for (let i = 0; i < 70; i++) seg([-42 + i * .6, S0[1], S0[2]], [-42 + (i + 1) * .6 + (i === 69 ? .1 : 0), S0[1], S0[2]], i / 70, (i + 1) / 70, 2, 0);
+}
+// III: a binary tree, seven choices deep
+{
+  const grow = (p, l) => { if (l > 7) return; for (const sg of l ? [-1, 1] : [0]) { const m = 1.25 * Math.pow(.7, l - 1) * sg; let q = p; for (let k = 1; k <= 8; k++) { const u = k / 8, o = m * ss(0, 1, u), n = [p[0] + 1.5 * u, p[1] + (l % 2 ? o : 0), p[2] + (l % 2 ? 0 : o)]; seg(q, n, (l + (k - 1) / 8) / 8, (l + u) / 8, 4, 0); q = n; } grow(q, l + 1); } };
+  grow([46, 0, 0], 0);
+}
+// IV: futures that pass through one point
+const fut = (th, s) => {
+  const fan = ss(0, .28, s), g = s <= .66 ? 1 - ss(.22, .66, s) : .1 * ss(.66, 1, s);
+  return [OX + LEN * s, (Math.cos(th.a) * th.R + (Math.sin(th.f1 * s * 6 + th.p1) * .35 + Math.sin(th.f2 * s * 13 + th.p2) * .15) * 1.1) * fan * g, (Math.sin(th.a) * th.R + (Math.cos(th.f1 * s * 5 + th.p2) * .35 + Math.sin(th.f2 * s * 11 + th.p1) * .15) * 1.1) * fan * g];
+};
+const mk = (r) => ({ a: r() * 6.283, R: .3 + 1.9 * Math.sqrt(r()), f1: 1 + r() * 2, f2: 1 + r() * 2, p1: r() * 6.28, p2: r() * 6.28 });
+{
+  const r = rng(4);
+  for (let i = 0; i < NF; i++) { const th = mk(r); let p = fut(th, 0); for (let k = 0; k < 110; k++) { const s1 = (k + 1) / 110, q = fut(th, s1); seg(p, q, k / 110, s1, 1, s1 > .662 ? 1 : 0); p = q; } }
+  seg([OX, GROUND, 0], [OX, GROUND + .18, 0], 0, 0, 3, 0); seg([OX, GROUND + .18, 0], [OX, 0, 0], 0, 0, 3, 2);
+}
+// V: a thread that returns to its own beginning
+const loopPts = [], RR = 6.5, J0 = [104, GROUND + .2, 0];
+{
+  for (let i = 0; i <= 30; i++) loopPts.push([88 + 16 * i / 30, J0[1], 0, .16 * i / 30]);
+  [0, .5, -.5].forEach((yaw, k) => { for (let i = 1; i <= 160; i++) { const a = i / 160 * 6.2832; loopPts.push([J0[0] + RR * Math.sin(a) * Math.cos(yaw), J0[1] + RR * (1 - Math.cos(a)), RR * Math.sin(a) * Math.sin(yaw), .16 + .28 * (k + i / 160)]); } });
+  for (let i = 1; i < loopPts.length; i++) seg(loopPts[i - 1], loopPts[i], loopPts[i - 1][3], loopPts[i][3], 5, 0);
+  seg([J0[0], GROUND, 0], [J0[0], GROUND + .18, 0], 0, 0, 3, 0);
+}
+// VI and VII: one path through a field of dead ends, then nothing
+const GX = 120, GL = 36, ends = [];
+const gold = (s) => { const e = ss(0, .2, s) * (1 - ss(.75, 1, s)); return [GX + GL * s, Math.sin(s * 9) * .5 * e, Math.cos(s * 7 + 1) * .6 * e]; };
+{
+  const r = rng(9);
+  for (let i = 0; i < 170; i++) { const th = mk(r), se = .1 + .5 * r(); th.R *= 1.25; ends.push(se);
+    const P = (s) => { const f = ss(0, .22, s); return [GX + GL * s, (Math.cos(th.a) * th.R + Math.sin(th.f1 * s * 9 + th.p1) * .4) * f, (Math.sin(th.a) * th.R + Math.cos(th.f2 * s * 8 + th.p2) * .4) * f]; };
+    let p = P(0); const n = Math.ceil(se * 110); for (let k = 1; k <= n; k++) { const s1 = se * k / n, q = P(s1); seg(p, q, se * (k - 1) / n, s1, 6, 0); p = q; }
+    seg([p[0], p[1] - .08, p[2]], [p[0], p[1] + .08, p[2]], se, se, 6, 0); }
+  ends.sort((a, b) => a - b);
+  let p = gold(0); for (let k = 1; k <= 240; k++) { const q = gold(k / 240); seg(p, q, (k - 1) / 240, k / 240, 6, 3); p = q; }
+  seg([GX + GL, -.25, 0], [GX + GL, .25, 0], 1, 1, 6, 3);
+}
+// VII: the oracle's sight frays into nothing; one new thread is written
+{
+  const r = rng(21), E = [GX + GL, 0, 0];
+  for (let i = 0; i < 110; i++) { const a = r() * 6.283, R = .6 + 3.4 * Math.sqrt(r()), L = 5 + 6 * r(), f = 1 + r() * 3, ph = r() * 6.28; let p = E;
+    for (let k = 1; k <= 24; k++) { const u = k / 24, q = [E[0] + L * u, (Math.cos(a) * R + Math.sin(f * u * 4 + ph) * .3) * ss(0, 1, u), (Math.sin(a) * R + Math.cos(f * u * 3 + ph) * .3) * ss(0, 1, u)]; seg(p, q, .5 * (k - 1) / 24, .5 * u, 7, 4); p = q; } }
+  let p = E; for (let k = 1; k <= 200; k++) { const u = k / 200, q = [E[0] + 26 * u, Math.sin(u * 5) * .35 * ss(0, .3, u), Math.sin(u * 3.1 + 1) * .5 * ss(0, .3, u)]; seg(p, q, (k - 1) / 200, u, 7, 0); p = q; }
+}
+// ground
+for (let x = -14; x <= 158; x += 2) for (let z = -16; z < 16; z += 4) seg([x, GROUND, z], [x, GROUND, z + 4], 0, 0, 3, 2);
+for (let z = -16; z <= 16; z += 2) for (let x = -14; x < 158; x += 3) seg([x, GROUND, z], [Math.min(158, x + 3), GROUND, z], 0, 0, 3, 2);
+
+const NSEG = segs.length / 10, vb = new Float32Array(NSEG * 6 * 12), CN = [0, -1, 1, -1, 1, 1, 0, -1, 1, 1, 0, 1];
+for (let i = 0, o = 0; i < NSEG; i++) for (let c = 0; c < 6; c++) { const b = i * 10; vb[o++] = segs[b]; vb[o++] = segs[b + 1]; vb[o++] = segs[b + 2]; vb[o++] = segs[b + 3]; vb[o++] = segs[b + 4]; vb[o++] = segs[b + 5]; vb[o++] = CN[c * 2]; vb[o++] = CN[c * 2 + 1]; vb[o++] = segs[b + 6]; vb[o++] = segs[b + 7]; vb[o++] = segs[b + 8]; vb[o++] = segs[b + 9]; }
+
+// solids: the monolith, and II's ten dominoes, each 1.5 times the last
+const mesh = [], DOM = [];
+{
+  const box = (x0, y0, z0, x1, y1, z1, hx, id) => { const q = (a, b, c, d, sh) => { for (const v of [a, b, c, a, c, d]) mesh.push(v[0], v[1], v[2], sh, hx, id); };
+    const P = (i) => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0];
+    q(P(0), P(2), P(6), P(4), .8); q(P(1), P(5), P(7), P(3), 1.25); q(P(0), P(4), P(5), P(1), .6); q(P(2), P(3), P(7), P(6), 1.5); q(P(0), P(1), P(3), P(2), 1); q(P(4), P(6), P(7), P(5), 1); };
+  const a = .15, x0 = JX - .14, x1 = JX + .14;
+  box(x0, GROUND, -2.2, x1, 15, -a, 0, -1); box(x0, GROUND, a, x1, 15, 2.2, 0, -1); box(x0, GROUND, -a, x1, -a, a, 0, -1); box(x0, a, -a, x1, 15, a, 0, -1);
+  let x = 18; for (let i = 0; i < 10; i++) { const h = .2 * Math.pow(1.5, i), t = .12 * h; DOM.push([x, h]); box(x, GROUND, -.25 * h, x + t, GROUND + h, .25 * h, x + t, i); x += t + .5 * h; }
+}
+
+// Domino chain: each one starts when the one before reaches it, falls under its own weight
+// (bigger ones fall slower), and can never pass through the next: it leans on it instead.
+const DT = DOM.map((d) => .12 * d[1]), DH = DOM.map((d, i) => d[0] + DT[i]), DD = DOM.map((d, i) => Math.pow(1.5, i / 2)), DS = [0];
+for (let i = 1; i < 10; i++) DS.push(DS[i - 1] + DD[i - 1] * Math.sqrt(Math.asin(.5) / (Math.PI / 2)));
+const DEND = DS[9] + DD[9], dAng = new Float32Array(10);
+function dominoes(tau) {
+  for (let i = 9; i >= 0; i--) {
+    const u = cl((tau - DS[i]) / DD[i]); let a = Math.PI / 2 * u * u;
+    if (i < 9) { const tn = dAng[i + 1], c = Math.cos(tn), sn = Math.sin(tn), h = DOM[i][1], pen = (th) => (DH[i] + h * Math.sin(th) - DH[i + 1]) * c - h * Math.cos(th) * sn + DT[i + 1];
+      if (pen(a) > 0) { let lo = 0, hi = a; for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (pen(m) > 0) hi = m; else lo = m; } a = lo; } }
+    dAng[i] = a;
+  }
+  let n = 0; for (let i = 1; i < 10; i++) if (tau >= DS[i]) n++; if (tau >= DEND) n++; return n;
+}
+
+const prog = (vs, fs, attrs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, 'precision highp float;' + fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(p, sh); } attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); const u = {}; for (let i = 0, c = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < c; i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
+const HAZE = 'vec3(.86,.82,.74)';
+let PL, PM, PB, bufL, bufM, bufQ;
+function init() {
+  PL = prog(`attribute vec3 p0,p1;attribute vec2 cn,tt,kc;uniform mat4 PV;uniform vec2 res;uniform float wd;uniform float rev[8];varying float vT,vF,vS,vR;varying vec2 vK;
+void main(){vec4 a=PV*vec4(p0,1.),b=PV*vec4(p1,1.);vK=kc;vR=rev[int(kc.x+.5)];if(a.w<.08||b.w<.08){gl_Position=vec4(2.,2.,2.,1.);return;}
+vec2 d=(b.xy/b.w-a.xy/a.w)*res;d=normalize(d+vec2(1e-5,0.));vec4 c=mix(a,b,cn.x);float w=wd*(.5+1.4/(1.+c.w*.11))*(kc.y>2.5?2.3:1.)*(abs(kc.x-5.)<.5?2.6:1.);
+c.xy+=vec2(-d.y,d.x)*cn.y*w/res*c.w;vT=mix(tt.x,tt.y,cn.x);vF=exp(-c.w*(abs(kc.x-5.)<.5?.02:.042));vS=cn.y;gl_Position=c;}`,
+  `varying float vT,vF,vS,vR;varying vec2 vK;
+void main(){if(vT>vR)discard;
+vec3 c=vK.y<.5?vec3(.1,.07,.05):vK.y<1.5?vec3(.08,.2,.42):vK.y<2.5?vec3(.3,.25,.19):vK.y<3.5?vec3(.74,.46,.04):vec3(.1,.07,.05);float al=(vK.y>1.5&&vK.y<2.5?.3:.92)*vF*(1.-smoothstep(.45,1.,abs(vS)));
+if(vK.y>3.5){float q=1.-vT*2.;al*=q*q*.55;}
+al*=1.+2.*smoothstep(.012,0.,vR-vT)*step(vR,1.5);gl_FragColor=vec4(c,min(al,1.));}`, ['p0', 'p1', 'cn', 'tt', 'kc']);
+  PM = prog(`attribute vec4 p;attribute vec2 h;uniform mat4 PV;uniform float show;uniform float ang[10];varying float vF,vH,vY;
+void main(){vec3 q=p.xyz;if(h.y>-.5){if(show<.5){gl_Position=vec4(2.,2.,2.,1.);return;}float an=ang[int(h.y+.5)],c=cos(an),s=sin(an),dx=q.x-h.x,dy=q.y+2.6;q.x=h.x+dx*c+dy*s;q.y=-2.6-dx*s+dy*c;}
+vec4 c=PV*vec4(q,1.);vF=exp(-c.w*.026);vH=p.w;vY=p.y;gl_Position=c;}`,
+    `varying float vF,vH,vY;void main(){vec3 c=vec3(.036,.032,.028)*vH+vec3(.03,.025,.02)*smoothstep(-2.6,15.,vY);gl_FragColor=vec4(mix(${HAZE},c,vF),1.);}`, ['p', 'h']);
+  PB = prog('attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,.9999,1.);}',
+    `varying vec2 v;uniform vec2 res;uniform float tm,hz;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){float y=v.y-hz;vec3 c=y>0.?mix(vec3(.9,.86,.78),vec3(.76,.72,.65),smoothstep(0.,.6,y)):mix(vec3(.88,.84,.75),vec3(.72,.67,.58),smoothstep(0.,-.55,y));
+vec2 s=(v-vec2(.7,hz+.2))*vec2(res.x/res.y,1.);c+=vec3(.1,.09,.06)*exp(-dot(s,s)/.06)+vec3(.05)*exp(-dot(s,s)/.004);
+c*=1.-.32*smoothstep(.35,.9,length(v-.5));c+=(h(gl_FragCoord.xy+tm)-.5)*.035;gl_FragColor=vec4(c,1.);}`, ['p']);
+  bufL = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufL); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW);
+  bufM = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufM); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
+  bufQ = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+}
+
+const persp = (fy, a, n, f, sx, sy) => { const t = 1 / Math.tan(fy / 2), m = new Float32Array(16); m[8] = -sx; m[9] = -sy; m[0] = t / a; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m; };
+const look = (e, c) => { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]], l = Math.hypot(...z); z = z.map((v) => v / l); let x = [z[2], 0, -z[0]]; l = Math.hypot(...x); x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]); };
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+
+const KEYS = [
+  [0, [-10, .2, 6.5], [-4, -.4, 0]], [.05, [-1.5, .4, 8], [0, -.2, 0]], [.12, [5.5, 1.6, 5], [0, 0, 0]], [.195, [7, 2.6, -2.5], [0, 0, 0]],
+  [.225, [17.45, -2.42, .95], [18.4, -2.47, 0]], [.29, [22, -1.3, 14], [23.5, -.4, 0]], [.335, [37, -1.6, 13], [29, .6, 0]],
+  [.365, [44, .3, 4.5], [47, 0, 0]], [.455, [61, 1.6, 9], [53.5, 0, 0]],
+  [.49, [67.2, -1.9, 5.5], [71.5, -.6, 0]], [.555, [72, 1.4, 10], [75.5, .4, 0]], [.6, [84, -1.9, -6], [80.5, 1.4, 2]], [.64, [62, 3, 14], [77, .6, 0]],
+  [.665, [93, -1.7, 7], [100, -2, 0]], [.705, [109.5, -2.2, 6.5], [104, 4, 0]], [.76, [104, 3, 25], [104, 3.8, 0]],
+  [.79, [117, .8, 6], [122, 0, 0]], [.87, [137, 3, 11], [134, 0, 0]], [.92, [151.5, .8, 6], [156.5, 0, 0]], [.96, [158, 1.2, 8], [162, 0, 0]], [1, [170, 1.4, 9], [175, 0, 0]]
+];
+function camera(p) {
+  let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0]) i++;
+  const a = KEYS[i], b = KEYS[i + 1], t = ss(a[0], b[0], p), L = (u, v) => u.map((x, k) => x + (v[k] - x) * t);
+  return [L(a[1], b[1]), L(a[2], b[2])];
+}
+
+const ACTS = [[.05, 'Prologue'], [.205, 'I · The butterfly effect'], [.345, 'II · Causal chains'], [.47, 'III · Branching'], [.65, 'IV · Canon events'], [.77, 'V · Loops'], [.905, 'VI · Path dependence'], [2, 'VII · Free will']];
+const CARDS = { title: [-1, .03], c1: [.06, .2], c2: [.237, .338], c3: [.368, .458], c4: [.493, .637], c5: [.668, .765], c6: [.795, .9], c7: [.915, .988], end: [.994, 2] };
+const g5 = gold(.5);
+const AT = { s: [-3.2, S0[1], S0[2]], split: [1.2, 1.9, 0], d0: [18.02, GROUND + .2, 0], d5: [DOM[5][0], GROUND + DOM[5][1], 0], d9: [DOM[9][0], GROUND + DOM[9][1], 0], paul: [OX, GROUND + .18, 0], war: [JX, 6.5, 0], plant: [J0[0], J0[1], 0], fulfil: [J0[0], J0[1], 0], gold: g5, siona: [GX + GL, .25, 0] };
+const WIN = { s: [.022, .047], split: [.08, .18], d0: [.212, .232], d5: [.25, .275], d9: [.285, .312], paul: [.475, .53], war: [.56, .64], plant: [.668, .69], fulfil: [.752, .775], gold: [.84, .9], siona: [.928, .985] };
+
+
+// ---- score: synthesised live, driven by the same numbers as the picture ----
+let A = null, sndOn = false;
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ac = new AC(), now = () => ac.currentTime, G = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
+  const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+  const master = G(0, comp), dry = G(1, master), rv = ac.createConvolver(), wet = G(.45, master); rv.connect(wet);
+  { const n = ac.sampleRate * 3.5, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } rv.buffer = b; }
+  const bus = G(1, dry); bus.connect(rv);
+  const osc = (type, f, to, det) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; if (det) o.detune.value = det; o.connect(to); o.start(); return o; };
+  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; lp.Q.value = .7; const drone = G(.2, bus); lp.connect(drone);
+  osc('sawtooth', 36.71, lp); osc('sawtooth', 73.42, lp, 7); osc('sawtooth', 73.42, lp, -8); const fifth = G(.3, lp); osc('sawtooth', 110, fifth, 4);
+  const sub = G(.22, bus); osc('sine', 36.71, sub);
+  const pad = G(.5, bus); for (const [f, r] of [[146.83, .05], [220, .08], [293.66, .033]]) { const g = G(.02, pad), l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = r; lg.gain.value = .016; l.connect(lg); lg.connect(g.gain); l.start(); osc('sine', f, g); }
+  const pairG = G(0, bus), pA = osc('sine', 293.66, pairG), pB = osc('sine', 293.66, pairG);
+  const parts = [2, 3, 4, 5, 6, 7, 8].map((h) => { const g = G(0, bus); osc('sine', 73.42 * h, g); return g; });
+  const loopG = G(0, bus), loopO = osc('triangle', 146.83, loopG);
+  const goldG = G(0, bus); osc('sine', 440, goldG); const g2 = G(.5, goldG); osc('sine', 659.25, g2);
+  const selfG = G(0, bus); osc('sine', 293.66, selfG); const s2 = G(.35, selfG); osc('sine', 587.33, s2);
+  const T = (param, v, tc) => param.setTargetAtTime(v, now(), tc || .25);
+  const click = (gain, f) => { const src = ac.createBufferSource(); src.buffer = nb; const fl = ac.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 4; const g = G(0, bus); src.connect(fl); fl.connect(g); g.gain.setValueAtTime(gain, now()); g.gain.exponentialRampToValueAtTime(.0001, now() + .07); src.start(now(), Math.random()); src.stop(now() + .1); };
+  const thud = (i) => { const o = ac.createOscillator(), g = G(0, bus), t = now(), f = 95 - i * 5; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(28, t + .6 + i * .06); g.gain.setValueAtTime(.18 + i * .06, t); g.gain.exponentialRampToValueAtTime(.0001, t + .9 + i * .15); o.connect(g); o.start(t); o.stop(t + 2.6); click(.1 + i * .03, 180); };
+  const braam = () => { const t = now(), f = ac.createBiquadFilter(), g = G(0, bus); f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(1500, t + .5); f.frequency.exponentialRampToValueAtTime(220, t + 4.5); f.connect(g);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + 5.5);
+    for (const [fr, d] of [[73.42, 0], [73.42, 11], [73.42, -13], [55, 5], [146.83, -6]]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = d; o.connect(f); o.start(t); o.stop(t + 6); } };
+  const bell = (f) => { const o = ac.createOscillator(), g = G(0, bus), t = now(); o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + 3); o.connect(g); o.start(t); o.stop(t + 3.2); };
+  let last = null, nextPulse = 0;
+  A = { ac, master,
+    update(v) {
+      const act = v.p < .05 ? 0 : v.p < .205 ? 1 : v.p < .345 ? 2 : v.p < .47 ? 3 : v.p < .65 ? 4 : v.p < .77 ? 5 : v.p < .905 ? 6 : 7;
+      const tense = act === 4 ? cl(v.s / .66) * (v.s < .66 ? 1 : .2) : act === 1 ? cl(Math.log10(v.gap / .001) / 4.5) * .6 : act === 6 ? .4 : .15;
+      T(lp.frequency, 150 + 900 * tense, .4); T(drone.gain, act === 7 ? .2 - .16 * v.r7 : act === 0 ? .12 : .2, .6); T(sub.gain, act === 7 ? .05 : .22, .6); T(pad.gain, act === 7 ? .25 : .5 + .5 * tense, .8);
+      T(pairG.gain, act === 1 ? .055 : 0, .5); T(pB.frequency, 293.66 * (1 + .06 * cl(Math.log10(Math.max(v.gap, .001) / .001) / 4.6)), .08);
+      parts.forEach((g, k) => T(g.gain, act === 3 && v.ch > k ? .05 / (1 + k * .35) : 0, .35));
+      T(loopG.gain, act === 5 && v.r5 > 0 && v.r5 < 1 ? .09 : 0, .3); T(loopO.frequency, 146.83 * Math.pow(2, cl(v.lh)), .06);
+      T(goldG.gain, act === 6 ? .008 + .05 * v.en / 170 : act === 7 ? .05 * (1 - v.r7) * (1 - v.r7) : 0, .5);
+      T(selfG.gain, act === 7 ? .075 * v.r7 : 0, .5);
+      if (last) {
+        if (v.fallen > last.fallen) thud(v.fallen - 1);
+        if (v.s >= .66 && last.s < .66 && last.s > .5) braam();
+        if (v.laps > last.laps && v.laps > 0) bell([293.66, 369.99, 440][v.laps - 1] || 440);
+        if (v.en > last.en && v.ts > nextPulse) { click(.035, 2600); nextPulse = v.ts + 90; }
+        if (v.ch > last.ch) click(.06, 1200);
+        if (v.sec !== last.sec) click(.022, 5200);
+      }
+      if (act === 4 && v.s > .05 && v.s < .66 && v.moving && v.ts > nextPulse) { click(.09, 900); nextPulse = v.ts + 620 - 480 * cl(v.s / .66); }
+      last = v;
+    } };
+}
+function setSound(on) { if (on && !A) initAudio(); if (!A) return; sndOn = on; if (on) A.ac.resume(); A.master.gain.setTargetAtTime(on ? .85 : 0, A.ac.currentTime, .4); $('snd').setAttribute('aria-pressed', on); $('slab').textContent = on ? 'Sound on' : 'Sound off'; }
+const RUN = 240; let soundTouched = false, prevP = 0, playing = false, playPos = 0, lastTs = 0;
+function setPlay(on) { playing = on; $('play').setAttribute('aria-pressed', on); $('plab').textContent = on ? 'Pause' : 'Play'; $('pico').setAttribute('d', on ? 'M1 1H4.5V13H1ZM7.5 1H11V13H7.5Z' : 'M1 1L11 7L1 13Z'); }
+let W = 0, H = 0, D = 1, pS = -1, mx = 0, my = 0, PV, tags = [...document.querySelectorAll('.tag')];
+const fade = (el, on) => { el.style.opacity = on ? 1 : 0; };
+const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  if (w !== W || h !== H) { W = w; H = h; D = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(w * D); cv.height = Math.round(h * D); }
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if (playing) { playPos += max / RUN * Math.min(.1, (ts - lastTs) / 1000); if (playPos >= max) { playPos = max; setPlay(false); } scrollTo(0, playPos); }
+  lastTs = ts;
+  const p = max > 0 ? cl((playing ? playPos : scrollY) / max) : 0;
+  pS = pS < 0 || reduce.matches ? p : pS + (p - pS) * .075;
+  const [e, c] = camera(pS), sway = reduce.matches ? 0 : 1;
+  e[1] += -my * .2 + Math.sin(ts / 4200) * .04 * sway; e[2] += mx * .4 + Math.cos(ts / 5300) * .05 * sway;
+  const wide = W / H > 1.15; PV = mul(persp(.62, W / H, .05, 300, wide ? .3 : 0, wide ? 0 : .3), look(e, c));
+  const rev = new Float32Array(8);
+  rev[0] = cl((pS - .055) / .135); rev[1] = cl((pS - .48) / .125); rev[2] = cl(pS / .03); rev[3] = 2; rev[4] = cl((pS - .36) / .09); rev[5] = cl((pS - .652) / .1); rev[7] = cl((pS - .915) / .08);
+  rev[6] = pS < .9 ? cl((pS - .78) / .12) * .72 : .72 + cl((pS - .9) / .05) * .28;
+  const fallen = dominoes(cl((pS - .228) / .1) * DEND);
+
+  gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(PB.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
+  const hp = [e[0] + (c[0] - e[0]) * 1e3, GROUND, e[2] + (c[2] - e[2]) * 1e3], hw = PV[3] * hp[0] + PV[7] * hp[1] + PV[11] * hp[2] + PV[15], hy = (PV[1] * hp[0] + PV[5] * hp[1] + PV[9] * hp[2] + PV[13]) / hw;
+  gl.uniform2f(PB.u.res, W, H); gl.uniform1f(PB.u.tm, reduce.matches ? 0 : ts % 1000); gl.uniform1f(PB.u.hz, hy * .5 + .5);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthMask(true);
+  gl.useProgram(PM.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufM); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
+  gl.uniformMatrix4fv(PM.u.PV, false, PV); gl.uniform1f(PM.u.show, pS > .2 && pS < .35 ? 1 : 0); gl.uniform1fv(PM.u['ang[0]'], dAng);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.useProgram(PL.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufL);
+  [[3, 0], [3, 12], [2, 24], [2, 32], [2, 40]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o); });
+  gl.uniformMatrix4fv(PL.u.PV, false, PV); gl.uniform2f(PL.u.res, cv.width, cv.height); gl.uniform1f(PL.u.wd, 1.5 * D); gl.uniform1fv(PL.u['rev[0]'], rev);
+  gl.drawArrays(gl.TRIANGLES, 0, NSEG * 6);
+
+  let any = false; for (const k in CARDS) { const on = pS > CARDS[k][0] && pS < CARDS[k][1]; fade($(k), on); $(k).style.pointerEvents = on ? 'auto' : 'none'; if (on && k[0] === 'c') any = true; } fade($('scrim'), any);
+  set('actname', ACTS.find((a) => pS < a[0])[1]);
+  $('head').style.left = (pS * 100) + '%';
+  const sec = Math.round(pS * RUN); set('tc', String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'));
+  const gi = Math.min(LSTEPS - 1, Math.floor(rev[0] * (LSTEPS - 1))), g = rev[0] > 0 ? gaps[gi] : .001;
+  set('d1t', (gi * .01).toFixed(2)); set('d1g', g < 10 ? g.toFixed(3) : g.toFixed(1));
+  set('d2n', fallen + ' OF 10');
+  const ch = Math.min(7, Math.floor(rev[4] * 8)); set('d3c', String(ch)); set('d3f', String(1 << ch));
+  const s = rev[1], wd = 2 * 2.6 * ss(0, .28, s) * (s <= .66 ? 1 - ss(.22, .66, s) : .1 * ss(.66, 1, s));
+  set('d4w', wd.toFixed(2)); set('d4p', (s >= .66 ? NF : 0) + ' OF ' + NF);
+  let li = 0; while (li < loopPts.length - 1 && loopPts[li + 1][3] <= rev[5]) li++;
+  const lp = loopPts[li]; set('d5d', Math.hypot(lp[0] - J0[0], lp[1] - J0[1], lp[2]).toFixed(2)); set('d5s', Math.max(0, Math.min(3, Math.floor((rev[5] - .16) / .28 + 1e-6))) + ' OF 3');
+  set('d7w', (rev[7] * 26).toFixed(2));
+  let en = 0; while (en < ends.length && ends[en] <= rev[6]) en++; set('d6e', String(en)); set('d6a', String(171 - en));
+  if (A && sndOn) A.update({ ts, p: pS, gap: g, fallen, ch, s, en, sec, r5: rev[5], r7: rev[7], lh: (lp[1] - J0[1]) / (2 * RR), laps: Math.max(0, Math.min(3, Math.floor((rev[5] - .16) / .28 + 1e-6))), moving: Math.abs(pS - prevP) > 1e-5 });
+  prevP = pS;
+  for (const t of tags) {
+    const q = AT[t.dataset.at], wn = WIN[t.dataset.at], cw = PV[3] * q[0] + PV[7] * q[1] + PV[11] * q[2] + PV[15];
+    const x = (PV[0] * q[0] + PV[4] * q[1] + PV[8] * q[2] + PV[12]) / cw, y = (PV[1] * q[0] + PV[5] * q[1] + PV[9] * q[2] + PV[13]) / cw;
+    fade(t, cw > .1 && pS > wn[0] && pS < wn[1]);
+    t.style.transform = 'translate(' + ((x * .5 + .5) * W).toFixed(1) + 'px,' + ((.5 - y * .5) * H).toFixed(1) + 'px) translateY(-100%)';
+  }
+}
+
+if (!gl) document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;top:50%;left:0;right:0;text-align:center;z-index:5">This film needs WebGL, which this browser has turned off.</p>');
+else { init(); addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } }); $('play').addEventListener('click', () => { const max = document.documentElement.scrollHeight - innerHeight; if (!playing) { playPos = scrollY >= max - 2 ? 0 : scrollY; lastTs = performance.now(); if (!soundTouched) { soundTouched = true; setSound(true); } } setPlay(!playing); });
+  $('snd').addEventListener('click', () => { soundTouched = true; setSound(!sndOn); });
+  for (const ev of ['wheel', 'touchstart']) addEventListener(ev, () => { if (playing) setPlay(false); }, { passive: true });
+  addEventListener('keydown', (e) => { if (playing && /^(Arrow|Page|Home|End)/.test(e.key)) setPlay(false); });
+  const STARTS = [0, .06, .225, .36, .48, .655, .78, .915], notes = $('notes'); let nAct = 0;
+  const showNotes = (k) => { nAct = k; for (const sec of notes.querySelectorAll('section')) sec.hidden = +sec.dataset.n !== k; for (const b of notes.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', +b.dataset.tab === k); $('ngo').hidden = k === 0; notes.hidden = false; notes.scrollTop = 0; if (playing) setPlay(false); };
+  $('nopen').addEventListener('click', () => { if (!notes.hidden) { notes.hidden = true; return; } showNotes(Math.max(0, ACTS.findIndex((a) => pS < a[0]))); });
+  for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => showNotes(+b.dataset.open));
+  for (const b of notes.querySelectorAll('[data-tab]')) b.addEventListener('click', () => showNotes(+b.dataset.tab));
+  $('nclose').addEventListener('click', () => { notes.hidden = true; $('nopen').focus(); });
+  notes.addEventListener('keydown', (e) => { if (e.key === 'Escape') { notes.hidden = true; $('nopen').focus(); } });
+  $('ngo').addEventListener('click', () => { const max = document.documentElement.scrollHeight - innerHeight; notes.hidden = true; scrollTo(0, max * (STARTS[nAct] + .012)); });
+  requestAnimationFrame(frame); }
+}
+</script>
+</body>
+</html>
